@@ -1,0 +1,34 @@
+groups: 
+- name: test
+  rules:
+  - alert: PrometheusTargetMissing
+    expr: up == 0
+    for: 0m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Prometheus target missing (instance {{ $labels.instance }})"
+      description: "A Prometheus target has disappeared. An exporter might be crashed. VALUE = {{ $value }}  LABELS: {{ $labels }}"
+  - alert: PrometheusTargetScrapeOutOfOrder
+    expr: 'increase(prometheus_target_scrapes_sample_out_of_order_total[5m]) > 3'
+    for: 0m
+    labels:
+      severity: warning
+    annotations:
+      summary: Prometheus target scrape out of order{{ with $labels.instance }} (instance {{ . }}){{ end }}
+      description: "Prometheus is dropping samples because their timestamps arrive out of order ({{ $value }} samples in the last 5 minutes), indicating a misbehaving target or clock skew.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+    # job=~".*alertmanager" matches the official alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
+  - alert: PrometheusAlertmanagerJobMissing
+    expr: 'absent(up{job=~".*alertmanager"})'
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: Prometheus AlertManager job missing{{ with $labels.instance }} (instance {{ . }}){{ end }}
+      description: "A Prometheus AlertManager job has disappeared\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"  
+  - alert: PythonAppDown
+      expr: up{job=«python_app»} == 0
+      for: 1m
+      annotations:
+        summary: «Приложение недоступно»
+        description: «Метрики python_app не собираются больше минуты»  
